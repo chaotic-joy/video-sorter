@@ -1,0 +1,6 @@
+__pycache__/
+server.log
+last_folder.txt
+.impeccable/
+icon/AppIcon.icns
+.DS_Store
