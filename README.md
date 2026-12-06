@@ -77,3 +77,7 @@ The app writes `server.log` (errors) and `last_folder.txt` (the remembered folde
 - **The app does nothing when clicked:** check `server.log` in the project folder.
 - **Delete or Choose folder fails:** allow More Sort under System Settings → Privacy & Security → Automation.
 - **The tab says More Sort has stopped:** it shut down after the tab sat closed or idle. Open the app again.
+
+## License
+
+[MIT](LICENSE)
