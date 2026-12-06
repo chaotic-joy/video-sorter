@@ -68,7 +68,7 @@ server.folder = None
 assert json.loads(get("/api/list")[1])["last"] is None
 assert post("/api/use-last", {}) == 404
 # Ping/whoami answer; quit stops the server.
-assert get("/whoami", token=False) == (200, b"video-reviewer")
+assert get("/whoami", token=False) == (200, b"video-sorter")
 assert post("/api/ping", {}) == 200
 assert post("/api/quit", {}) == 200
 time.sleep(0.5)

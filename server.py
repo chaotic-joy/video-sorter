@@ -109,7 +109,7 @@ class Handler(BaseHTTPRequestHandler):
             with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon", "icon_1024.png"), "rb") as f:
                 return self.send(200, f.read(), "image/png")
         if u.path == "/whoami" and self.host_ok():  # lets a second launch find this one
-            return self.send(200, "video-reviewer", "text/plain")
+            return self.send(200, "video-sorter", "text/plain")
         if not self.authed(q):
             return self.send(403, {"error": "forbidden"})
         if u.path == "/api/list":
@@ -376,7 +376,7 @@ api("/api/list").then(d => {
 
 def already_running():
     try:
-        return urllib.request.urlopen(f"http://127.0.0.1:{PORT}/whoami", timeout=1).read() == b"video-reviewer"
+        return urllib.request.urlopen(f"http://127.0.0.1:{PORT}/whoami", timeout=1).read() == b"video-sorter"
     except OSError:
         return False
 
