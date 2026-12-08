@@ -57,6 +57,15 @@ assert post("/api/keep", {"name": "../outside.mp4"}) == 404
 assert sorted(os.listdir(os.path.join(d, "keep"))) == ["b (2).mp4", "b.mp4", "c.webm"]
 assert open(os.path.join(d, "keep", "b.mp4"), "rb").read() == b"already kept"
 assert json.loads(get("/api/list")[1])["videos"] == ["A.mov", "sub/keep/n.mp4"]
+# Keep & Rename: new name, original extension kept, no escaping the keep folder.
+open(os.path.join(d, "r.mp4"), "wb").write(b"r")
+for bad in ["", "  ", "../x", "a/b", ".hidden", 5]:
+    assert post("/api/keep", {"name": "r.mp4", "rename": bad}) == 400, bad
+assert post("/api/keep", {"name": "r.mp4", "rename": " Beach day "}) == 200
+assert os.path.exists(os.path.join(d, "keep", "Beach day.mp4"))
+open(os.path.join(d, "s.mp4"), "wb").write(b"s")
+assert post("/api/keep", {"name": "s.mp4", "rename": "Beach day.MP4"}) == 200  # ext not doubled; no overwrite
+assert os.path.exists(os.path.join(d, "keep", "Beach day (2).MP4"))
 # Remembered folder: offered when none is chosen, and /api/use-last reopens it.
 server.set_folder(d)
 server.folder = None

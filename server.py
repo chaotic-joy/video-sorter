@@ -159,10 +159,17 @@ class Handler(BaseHTTPRequestHandler):
                     'tell application "Finder" to delete f\nend run', p)
             return self.send(200, {"ok": True}) if r.returncode == 0 else self.send(500, {"error": r.stderr.strip()})
         if u.path == "/api/keep":
-            keep_dir = os.path.join(folder, KEEP)
+            keep_dir, name = os.path.join(folder, KEEP), os.path.basename(p)
+            new = data.get("rename")  # optional new name; always keeps the original extension
+            if new is not None:
+                new = new.strip() if isinstance(new, str) else ""
+                if not new or new.startswith(".") or any(c in new for c in "/\0"):
+                    return self.send(400, {"error": "invalid name"})
+                ext = os.path.splitext(name)[1]
+                name = new if os.path.splitext(new)[1].lower() == ext.lower() else new + ext
             try:
                 os.makedirs(keep_dir, exist_ok=True)
-                shutil.move(p, free_path(keep_dir, os.path.basename(p)))
+                shutil.move(p, free_path(keep_dir, name))
             except OSError as e:
                 return self.send(500, {"error": str(e)})
             return self.send(200, {"ok": True})
@@ -239,7 +246,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end}
   <span id="folder">No folder chosen</span>
   <span id="count"></span>
   <select id="layout" title="Layout">
-    <option value="2x2">2 × 2</option><option value="3x3">3 × 3</option>
+    <option value="2x2">2 × 2</option><option value="2x3">2 × 3</option><option value="3x3">3 × 3</option>
     <option value="3x4">3 × 4</option><option value="3x5">3 × 5</option>
   </select>
   <button id="playall">⏯ Play / pause all</button>
@@ -259,7 +266,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end}
 <script>
 const TOKEN = "__TOKEN__";
 // Layout is "rows x cols"; remembered between visits.
-let [rows, cols] = (localStorage.layout || "3x3").split("x").map(Number), PER = rows * cols;
+let [rows, cols] = (localStorage.layout || "2x3").split("x").map(Number), PER = rows * cols;
 let videos = [], page = 0, folder = null;
 let done = new Map();  // name -> "Kept" / "Deleted"; grayed out in place until the folder is reloaded
 const $ = id => document.getElementById(id);
@@ -307,22 +314,31 @@ function render() {
     const link = el("button", {className: "name", textContent: name, title: "Show in Finder",
                                onclick: () => api("/api/reveal", {name}).catch(e => alert(e.message))});
     const keep = el("button", {className: "keep", textContent: "Keep", title: "Move to the keep folder"});
+    const ren = el("button", {className: "keep", textContent: "Keep & Rename", title: "Rename, then move to the keep folder"});
     const del = el("button", {className: "del", textContent: "Delete", title: "Move to Trash"});
-    const act = (action, label, status) => async () => {
-      keep.disabled = del.disabled = true;
+    const act = (action, label, status, ask) => async () => {
+      let extra = {};
+      if (ask) {
+        const base = name.split("/").pop(), stem = base.replace(/\.[^.]+$/, "");
+        const rename = prompt(`Rename "${base}" to:`, stem);
+        if (rename === null || !rename.trim()) return;  // cancelled
+        extra = {rename};
+      }
+      keep.disabled = ren.disabled = del.disabled = true;
       video.pause();
       try {
-        await api(action, {name});
+        await api(action, {name, ...extra});
         done.set(name, status);  // gray it out in place; the grid doesn't reshuffle
         tile.classList.add("done");
         tile.dataset.status = status;
         video.removeAttribute("src"); video.load();
-      } catch (e) { alert(label + " failed: " + e.message); keep.disabled = del.disabled = false; }
+      } catch (e) { alert(label + " failed: " + e.message); keep.disabled = ren.disabled = del.disabled = false; }
     };
     keep.onclick = act("/api/keep", "Keep", "Kept");
+    ren.onclick = act("/api/keep", "Keep & Rename", "Kept", true);
     del.onclick = act("/api/delete", "Delete", "Deleted");
     const bar = el("div", {className: "bar"});
-    bar.append(link, keep, del);
+    bar.append(link, keep, ren, del);
     tile.append(video, bar);
     grid.append(tile);
   }
@@ -334,7 +350,7 @@ $("playall").onclick = () => {
   const allPlaying = vids.length && vids.every(v => !v.paused);
   vids.forEach(v => allPlaying ? v.pause() : v.play().catch(() => {}));
 };
-$("layout").value = localStorage.layout || "3x3";
+$("layout").value = localStorage.layout || "2x3";
 $("layout").onchange = e => {
   const first = page * PER;  // keep the first visible video on screen
   localStorage.layout = e.target.value;

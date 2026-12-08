@@ -2,15 +2,16 @@
 
 <img src="icon/icon_1024.png" width="96" align="right" alt="App icon">
 
-Sort through a folder of videos quickly. Watch several at once in a grid, then **Keep** or **Delete** each one.
+Sort through a folder of videos quickly. Watch several at once in a grid, then **Keep**, **Keep & Rename** or **Delete** each one.
 
 Video Sorter runs on your Mac as a small local web app: a Python server (standard library only, no dependencies) and a single page in your browser. It installs as a Mac app called **More Sort**, so you can start it without a terminal.
 
 ## Features
 
 - **Pick a folder** with the normal Mac folder picker. Videos in all subfolders are included.
-- **Grid layouts:** 2 × 2, 3 × 3 (default), 3 × 4 or 3 × 5 (rows × columns), with **Previous / Next** to page through.
+- **Grid layouts:** 2 × 2, 2 × 3 (default), 3 × 3, 3 × 4 or 3 × 5 (rows × columns), with **Previous / Next** to page through.
 - **Keep** moves a video into a `keep` folder inside the chosen folder. Videos in `keep` are skipped next time, so you never review the same video twice. Name clashes are saved as `name (2).mp4`; nothing is overwritten.
+- **Keep & Rename** asks for a new name first, then keeps the video under that name. The extension is kept automatically.
 - **Delete** moves a video to the **Trash**, so it can still be restored with Put Back.
 - Kept and deleted videos **gray out in place**, so the grid doesn't jump around while you work.
 - **Click a file name** to show the file in Finder.
@@ -51,7 +52,7 @@ The page opens at `http://127.0.0.1:47823`. If that port is taken, a free one is
 
 1. Click **Choose folder…**, or click **Use this folder** to reopen the last one.
 2. Watch the videos on screen. Use **Play / pause all** to start them together.
-3. Click **Keep** or **Delete** under each video.
+3. Click **Keep**, **Keep & Rename** or **Delete** under each video.
 4. Click **Next ▶** for the next set.
 
 ## Privacy and safety
