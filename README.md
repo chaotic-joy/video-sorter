@@ -9,13 +9,15 @@ Video Sorter runs on your Mac as a small local web app: a Python server (standar
 ## Features
 
 - **Pick a folder** with the normal Mac folder picker. Videos in all subfolders are included.
-- **Grid layouts:** 2 × 2, 2 × 3 (default), 3 × 3, 3 × 4 or 3 × 5 (rows × columns), with **Previous / Next** to page through.
+- **Grid layouts:** 1 big + 6 (default), 2 × 2, 2 × 3, 3 × 3, 3 × 4 or 3 × 5 (rows × columns), with **Previous / Next** to page through.
 - **Keep** moves a video into a `keep` folder inside the chosen folder. Videos in `keep` are skipped next time, so you never review the same video twice. Name clashes are saved as `name (2).mp4`; nothing is overwritten.
 - **Keep & Rename** asks for a new name first, then keeps the video under that name. The extension is kept automatically.
 - **Delete** moves a video to the **Trash**, so it can still be restored with Put Back.
 - Kept and deleted videos **gray out in place**, so the grid doesn't jump around while you work.
 - **Click a file name** to show the file in Finder.
 - **Play / pause all** for the videos on screen. Videos start at 50% volume.
+- **1 big + 6** (the default layout) shows one big video with 6 smaller ones in two columns on the right. Click ⤢ on a small one to swap it into the big spot.
+- **⤢ Focus** in the other layouts makes one video big on the left and moves the rest to a column on the right, still playing. Click ⤢ again or press Esc to go back to the grid.
 - **Remembers the last folder** and asks whether to reuse it when you start again.
 - **Stops by itself** about 2 minutes after the last tab is closed, or right away with **Quit**.
 

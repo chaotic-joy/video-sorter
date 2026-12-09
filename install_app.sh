@@ -27,7 +27,8 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
   <key>CFBundleIdentifier</key><string>local.video-reviewer</string>
   <key>CFBundleExecutable</key><string>more-sort</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>2</string>
   <key>LSUIElement</key><true/>
   <key>NSAppleEventsUsageDescription</key><string>More Sort uses Finder to move videos to the Trash and to show the folder picker.</string>
 </dict>

@@ -239,6 +239,11 @@ dialog::backdrop{background:#000a}
 dialog p{margin:0 0 6px}
 #lastpath{color:#7ab7ff;word-break:break-all;margin-bottom:16px}
 dialog .row{display:flex;gap:8px;justify-content:flex-end}
+.focus{padding:6px 9px}
+.tile.focused{grid-column:1}
+main.focusing .tile:not(.focused) .bar{flex-wrap:wrap}
+main.focusing .tile:not(.focused) .name{flex-basis:100%}
+main.bigview .tile.focused .focus{display:none}
 #empty{grid-column:1/-1;grid-row:1/-1;place-self:center;color:#888}
 </style></head><body>
 <header>
@@ -248,6 +253,7 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end}
   <select id="layout" title="Layout">
     <option value="2x2">2 × 2</option><option value="2x3">2 × 3</option><option value="3x3">3 × 3</option>
     <option value="3x4">3 × 4</option><option value="3x5">3 × 5</option>
+    <option value="1+6">1 big + 6</option>
   </select>
   <button id="playall">⏯ Play / pause all</button>
   <button id="prev">◀ Previous</button>
@@ -265,9 +271,15 @@ dialog .row{display:flex;gap:8px;justify-content:flex-end}
 </dialog>
 <script>
 const TOKEN = "__TOKEN__";
-// Layout is "rows x cols"; remembered between visits.
-let [rows, cols] = (localStorage.layout || "2x3").split("x").map(Number), PER = rows * cols;
-let videos = [], page = 0, folder = null;
+// Layout is "rows x cols", or "1+6" (one big video plus 6 small ones); remembered between visits.
+let rows, cols, PER, bigView;
+function setLayout(v) {
+  bigView = v === "1+6";
+  [rows, cols] = bigView ? [1, 7] : v.split("x").map(Number);
+  PER = rows * cols;
+}
+setLayout(localStorage.layout || "1+6");
+let videos = [], page = 0, folder = null, focused = null;  // focused: name of the big video, or null
 let done = new Map();  // name -> "Kept" / "Deleted"; grayed out in place until the folder is reloaded
 const $ = id => document.getElementById(id);
 const el = (tag, props) => Object.assign(document.createElement(tag), props);
@@ -290,7 +302,6 @@ function load(d) {
 
 function render() {
   page = Math.max(0, Math.min(page, Math.ceil(videos.length / PER) - 1));
-  $("grid").style.gridTemplate = `repeat(${rows}, minmax(0, 1fr)) / repeat(${cols}, minmax(0, 1fr))`;
   const items = videos.slice(page * PER, page * PER + PER), grid = $("grid");
   grid.replaceChildren();
   $("count").textContent = videos.length ? `${page * PER + 1}–${page * PER + items.length} of ${videos.length}` : "";
@@ -298,10 +309,11 @@ function render() {
   $("next").disabled = (page + 1) * PER >= videos.length;
   if (!items.length) {
     grid.append(el("div", {id: "empty", textContent: folder ? "No videos in this folder." : "Choose a folder to start."}));
-    return;
+    return arrange();
   }
   for (const name of items) {
     const tile = el("div", {className: "tile"});
+    tile.dataset.name = name;
     if (done.has(name)) {  // already kept/deleted: show a grayed placeholder, file isn't there anymore
       tile.classList.add("done");
       tile.dataset.status = done.get(name);
@@ -338,11 +350,34 @@ function render() {
     ren.onclick = act("/api/keep", "Keep & Rename", "Kept", true);
     del.onclick = act("/api/delete", "Delete", "Deleted");
     const bar = el("div", {className: "bar"});
-    bar.append(link, keep, ren, del);
+    const focus = el("button", {className: "focus", textContent: "⤢", title: "Focus: make this one big (click again to go back)",
+                                onclick: () => { focused = focused === name ? null : name; arrange(); }});
+    bar.append(link, focus, keep, ren, del);
     tile.append(video, bar);
     grid.append(tile);
   }
+  arrange();
 }
+
+// Lays out the tiles without rebuilding them, so every video keeps playing.
+// Focus mode (and the "1+6" layout, where it's always on): the focused tile fills the left, the rest stack in 1–2 columns on the right.
+function arrange() {
+  const grid = $("grid"), tiles = [...grid.querySelectorAll(".tile")];
+  const big = tiles.find(t => t.dataset.name === focused) || (bigView && tiles[0]);
+  tiles.forEach(t => { t.classList.toggle("focused", t === big); t.style.gridRow = ""; });
+  grid.classList.toggle("focusing", !!big);
+  grid.classList.toggle("bigview", bigView);
+  if (!big || tiles.length < 2) {
+    grid.style.gridTemplate = `repeat(${rows}, minmax(0, 1fr)) / repeat(${cols}, minmax(0, 1fr))`;
+    return;
+  }
+  const side = tiles.length - 1, sideCols = bigView || side > 6 ? 2 : 1, sideRows = Math.ceil(side / sideCols);
+  grid.style.gridTemplate = `repeat(${sideRows}, minmax(0, 1fr)) / ${sideCols === 1 ? 3 : 4}fr repeat(${sideCols}, minmax(0, 1fr))`;
+  big.style.gridRow = `1 / span ${sideRows}`;
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && focused && !document.querySelector("dialog[open]")) { focused = null; arrange(); }
+});
 
 // Plays the videos on screen; if they're all already playing, pauses them instead.
 $("playall").onclick = () => {
@@ -350,12 +385,11 @@ $("playall").onclick = () => {
   const allPlaying = vids.length && vids.every(v => !v.paused);
   vids.forEach(v => allPlaying ? v.pause() : v.play().catch(() => {}));
 };
-$("layout").value = localStorage.layout || "2x3";
+$("layout").value = localStorage.layout || "1+6";
 $("layout").onchange = e => {
   const first = page * PER;  // keep the first visible video on screen
   localStorage.layout = e.target.value;
-  [rows, cols] = e.target.value.split("x").map(Number);
-  PER = rows * cols;
+  setLayout(e.target.value);
   page = Math.floor(first / PER);
   render();
 };
